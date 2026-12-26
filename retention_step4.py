@@ -30,9 +30,9 @@ c["first_observed"] = c["first_day"] >= cutoff_new
 c["full_window"] = c["first_observed"] & (c["first_day"] <= end - pd.Timedelta(days=90))
 c["repeat_90"] = (c["gap_2nd"] <= 90).astype(int)
 
-# ---------- 1. Arrival volume (supports the test duration) ----------
+# 1. Arrival volume (supports the test duration)
 arrivals = c[c["first_observed"]].groupby(c["first_day"].dt.to_period("M")).size()
-arrivals = arrivals[arrivals.index < end.to_period("M")]  # drop part month
+arrivals = arrivals[arrivals.index < end.to_period("M")] 
 last12 = arrivals.tail(12)
 print("First-observed customers per month:")
 print(arrivals.to_string())
@@ -40,7 +40,7 @@ print(f"\nLast 12 full months: mean {last12.mean():.0f}, median {last12.median()
       f"min {last12.min()}, max {last12.max()}")
 print(f"Months to enrol 1,582 at the mean: {1582 / last12.mean():.1f}")
 
-# ---------- 2. Low vs high first-order value: gap and 95% CI ----------
+# 2.  Low vs high first-order value: gap and 95% CI
 f = c[c["full_window"]].copy()
 f["quartile"] = pd.qcut(f["value"].rank(method="first"), 4, labels=["Q1", "Q2", "Q3", "Q4"])
 lo, hi = f[f["quartile"] == "Q1"]["repeat_90"], f[f["quartile"] == "Q4"]["repeat_90"]
@@ -50,7 +50,7 @@ z = NormalDist().inv_cdf(0.975)
 print(f"\nQ4 - Q1 repeat gap: {diff:.1%} (95% CI {diff - z*se:.1%} to {diff + z*se:.1%})")
 print(f"Median first-order value (segment split): {f['value'].median():,.0f} GBP")
 
-# ---------- 3. Revenue scenario (not actual impact) ----------
+# 3. Revenue scenario (not actual impact)
 rep = f[f["repeat_90"] == 1]["second_value"]
 yearly = last12.sum()
 print(f"\nSecond-purchase-day value: median {rep.median():,.0f}, mean {rep.mean():,.0f} GBP")
@@ -60,7 +60,7 @@ for lift in (0.03, 0.05, 0.07):
     print(f"  +{lift*100:.0f} pts: {extra:,.0f} extra repeaters, "
           f"{extra * rep.median():,.0f} GBP (median) to {extra * rep.mean():,.0f} GBP (mean)")
 
-# ---------- 4. Power BI exports ----------
+# 4. Power BI exports
 since = (end - c["last_day"]).dt.days
 c["stage"] = "Habitual"
 c.loc[c["purchase_days"] == 2, "stage"] = "Habit forming"
