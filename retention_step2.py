@@ -1,14 +1,15 @@
-"""Step 2-3: clean Online Retail II, size lifecycle stages, build cohort retention.
+"""Step 2: clean the data file-- Online Retail II then size lifecycle stages and finally build cohort retention.
 
-Needs: pip install pandas openpyxl matplotlib
-Put online_retail_II.xlsx in the same folder, then: python retention_step2.py
+Need to have-- pip install pandas openpyxl matplotlib
+Put online_retail_II.xlsx in the same folder,
+then run this: python retention_step2.py
 """
 import pandas as pd
 import matplotlib.pyplot as plt
 
 FILE = "online_retail_II.xlsx"
 
-# ---------- Load and clean ----------
+# Load and clean
 df = pd.concat(pd.read_excel(FILE, sheet_name=None).values(), ignore_index=True)
 raw = len(df)
 df = df.drop_duplicates()  # the two sheets overlap in early Dec 2010
@@ -17,13 +18,13 @@ df = df[~df["Invoice"].astype(str).str.startswith("C")]  # cancellations
 df = df[(df["Quantity"] > 0) & (df["Price"] > 0)]
 print(f"Rows: {raw:,} raw -> {len(df):,} clean")
 
-# One row per customer per purchase day (same-day invoices = one visit)
+# One row per customer per purchase day (same-day invoices = one visit only)
 df["day"] = df["InvoiceDate"].dt.normalize()
 orders = df[["Customer ID", "day"]].drop_duplicates().sort_values(["Customer ID", "day"])
 end = orders["day"].max()
 start = orders["day"].min()
 
-# ---------- Numbers that set the stage definitions ----------
+# Numbers that set the stage definitions
 orders["gap"] = orders.groupby("Customer ID")["day"].diff().dt.days
 print("\nDays between purchases (percentiles):")
 print(orders["gap"].quantile([0.25, 0.5, 0.75, 0.9]).round(0).to_string())
@@ -39,7 +40,7 @@ for n in (30, 60, 90, 180):
     eligible = new & (first <= end - pd.Timedelta(days=n))  # full window observed
     print(f"  {n:>3} days: {(days_to_2nd[eligible] <= n).mean():.1%}  (n={eligible.sum():,})")
 
-# ---------- Monthly cohort retention ----------
+# Monthly cohort retention
 orders["month"] = orders["day"].dt.to_period("M")
 orders["cohort"] = orders.groupby("Customer ID")["month"].transform("min")
 last_full = end.to_period("M") if end.is_month_end else end.to_period("M") - 1
