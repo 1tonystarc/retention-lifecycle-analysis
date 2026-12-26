@@ -1,7 +1,7 @@
-"""Step 3: who fails to make a 2nd purchase within 90 days, plus a cohort heatmap.
+"""Step 3: customers who fails to make a 2nd purchase within 90 days, and a cohort heatmap.
 
 Run in the same folder as online_retail_II.xlsx, after retention_step2.py
-(it reads cohort_retention.csv).
+(it reads the new file cohort_retention.csv).
 """
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -40,7 +40,7 @@ for col in ["order_value", "breadth", "market", "joined"]:
     t["repeat_90"] = t["repeat_90"].map("{:.1%}".format)
     print(f"\n--- {col} ---\n{t.to_string()}")
 
-# ---------- Cohort heatmap ----------
+# Cohort heatmap
 r = pd.read_csv("cohort_retention.csv", index_col=0).iloc[:, 1:13] * 100
 plt.figure(figsize=(11, 9))
 plt.imshow(r, cmap="Blues", aspect="auto", vmin=0, vmax=50)
